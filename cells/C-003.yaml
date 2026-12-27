@@ -1,0 +1,29 @@
+id: C-003
+title: Explain the models and their limits in the README
+type: integration
+goal: |
+  A short README a TLA+ beginner can follow: how to run both models, what each result means, what is left out.
+inputs:
+  - from: C-001
+    kind: implementation
+    contract: |
+      spec/Cell.tla with Cell.cfg (violation expected) and CellFixed.cfg (passes); runner scripts/tlc.sh pass|violate MODULE CONFIG.
+  - from: C-002
+    kind: implementation
+    contract: |
+      spec/Retry.tla with Retry.cfg (passes) and RetryBroken.cfg (violation expected).
+after: []
+read:
+  - spec/Cell.tla
+  - spec/Retry.tla
+allowed_paths:
+  - README.md
+outputs:
+  - README.md
+acceptance:
+  - cmd: "grep -q 'Limits' README.md"
+  - cmd: "grep -q 'scripts/tlc.sh' README.md"
+notes: |
+  The models describe abbashaji/panel as read from its code; they do not test that code. Say so.
+  Left out: release, feedback, sync and heal commits, CI checks, merging.
+  Needs Java to run locally. Do not change anything outside README.md.

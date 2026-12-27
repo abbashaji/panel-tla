@@ -1,0 +1,39 @@
+id: C-001
+title: Add the cell ownership model and TLC runner
+type: skeleton
+priority: 1
+lease_minutes: 15
+goal: |
+  A TLA+ model of one cell and two chats, plus a script that runs TLC.
+  Cell.cfg must find a violation (submit does not check base); CellFixed.cfg must pass.
+inputs: []
+after: []
+provides:
+  - "scripts/tlc.sh pass|violate MODULE CONFIG: runs spec/MODULE.tla with spec/CONFIG.cfg; exit 0 if the result is as expected"
+read: []
+allowed_paths:
+  - spec/Cell.tla
+  - spec/Cell.cfg
+  - spec/CellFixed.cfg
+  - scripts/tlc.sh
+outputs:
+  - spec/Cell.tla
+  - spec/Cell.cfg
+  - spec/CellFixed.cfg
+  - scripts/tlc.sh
+acceptance:
+  - cmd: "bash scripts/tlc.sh violate Cell Cell"
+  - cmd: "bash scripts/tlc.sh pass Cell CellFixed"
+notes: |
+  Comment every line of the model in plain words: the owner is new to TLA+.
+  Module Cell, EXTENDS Naturals. CONSTANTS CheckBaseOnSubmit, MaxTip.
+  VARIABLES owner ("none","A","B"; init none), tip (0), seen ([chat -> 0]), expired (FALSE), submitted (FALSE), staleSubmit (FALSE).
+  Claim(c): owner=none; owner'=c, tip'=1, seen[c]'=1.
+  Write(c): owner#none, ~submitted, tip<MaxTip, seen[c]=tip; tip'=tip+1, seen[c]'=tip+1, expired'=FALSE.
+  Expire: owner#none, ~expired; expired'=TRUE.
+  TakeOver(c): expired, ~submitted, owner#c, tip<MaxTip; owner'=c, tip'=tip+1, seen[c]'=tip+1, expired'=FALSE.
+  Submit(c): ~submitted, seen[c]>0, tip>1, CheckBaseOnSubmit => seen[c]=tip; submitted'=TRUE, staleSubmit'=(owner#c).
+  Spec == Init /\ [][Next]_vars. Invariant OnlyOwnerSubmits == ~staleSubmit.
+  Both cfg: SPECIFICATION Spec, MaxTip = 5, INVARIANT OnlyOwnerSubmits, CHECK_DEADLOCK FALSE; CheckBaseOnSubmit = FALSE (Cell.cfg) or TRUE (CellFixed.cfg).
+  tlc.sh: download https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar to /tmp if absent; cd into spec; run java -cp JAR tlc2.TLC -metadir "$(mktemp -d)" -config CONFIG.cfg MODULE.tla.
+  Expected TLC exit code: pass = 0, violate = 12. Any other code must fail the script.
