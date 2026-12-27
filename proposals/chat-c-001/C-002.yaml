@@ -1,0 +1,33 @@
+id: C-002
+title: Model the retry of a lost write
+type: normal
+goal: |
+  A second model: a chat that was replaced must never get a current base back by retrying its last write.
+  It passes when a takeover drops the request hash and fails when the takeover keeps it.
+inputs:
+  - from: C-001
+    kind: implementation
+    contract: |
+      bash scripts/tlc.sh pass|violate MODULE CONFIG runs spec/MODULE.tla with spec/CONFIG.cfg.
+      It exits 0 when TLC passes (pass) or reports an invariant violation (violate).
+after: []
+read: []
+allowed_paths:
+  - spec/Retry.tla
+  - spec/Retry.cfg
+  - spec/RetryBroken.cfg
+outputs:
+  - spec/Retry.tla
+  - spec/Retry.cfg
+  - spec/RetryBroken.cfg
+acceptance:
+  - cmd: "bash scripts/tlc.sh pass Retry Retry"
+  - cmd: "bash scripts/tlc.sh violate Retry RetryBroken"
+notes: |
+  Comment every line in plain words. Two chats A and B, one cell, bounded by MaxTip = 5.
+  State: owner, tip, seen[c], expired, lastReq[c], tipReq (request id stored on the tip commit).
+  A write needs seen[c]=tip and stores a fresh request id in tipReq and lastReq[c].
+  Retry(c): if seen[c]#tip and tipReq=lastReq[c] (and not none) then seen[c]'=tip.
+  Takeover sets tipReq to none unless constant TakeoverKeepsReq is TRUE (Retry.cfg FALSE, RetryBroken.cfg TRUE).
+  Invariant: for every chat c that is not the owner, seen[c] # tip (apply only once a chat owns the cell).
+  Use CHECK_DEADLOCK FALSE.
